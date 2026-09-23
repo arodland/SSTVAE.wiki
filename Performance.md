@@ -1,34 +1,52 @@
 # Performance
 
 Measured end-to-end (encode → modem → simulated channel → modem →
-decode) on 25 validation images never seen in training, at 640×480.
-PSNR in dB; higher is better.
+decode) on 25 validation images never seen in training, at 640×480,
+with the v5 codec and the receiver as of 2026-09-22. PSNR in dB; higher
+is better. SNR is in a 2.5 kHz noise bandwidth.
 
-**AWGN** (SNR in a 2.5 kHz noise bandwidth):
+Decoding uses the same fallback a real receiver does: the preamble and
+header first, then the blind path. The fading presets use the ITU-R
+F.1487 Doppler spectrum; the simulator before 2026-09-22 was harsher
+on fading, so older figures are not comparable to these.
 
-| Mode | Time | clean | 20 dB | 10 dB | 6 dB | 3 dB | 0 dB | −2 dB |
-|---|---|---|---|---|---|---|---|---|
-| A | 32 s | 25.9 | 25.9 | 25.5 | 24.9 | 24.1 | 22.6 (22/25) | 21.5 (14/25) |
-| B | 64 s | 27.0 | 26.9 | 26.6 | 26.1 | 25.4 | 24.1 (21/25) | 23.0 (11/25) |
-| C | 95 s | 27.4 | 27.4 | 27.1 | 26.7 | 26.0 | 24.9 (20/25) | 23.8 (11/25) |
+**AWGN**:
+
+| Mode | Time | clean | 20 dB | 10 dB | 6 dB | 4 dB | 2 dB | 0 dB | −2 dB | −4 dB | −6 dB | −8 dB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | 32 s | 26.8 | 26.8 | 26.4 | 25.9 | 25.5 | 25.0 | 24.3 | 23.5 | 22.6 | 21.5 | 13.5 |
+| B | 64 s | 28.0 | 27.9 | 27.6 | 27.2 | 26.9 | 26.4 | 25.7 | 24.9 | 24.0 | 22.3 | 16.2 |
+| C | 95 s | 28.4 | 28.3 | 28.1 | 27.7 | 27.4 | 27.0 | 26.4 | 25.7 | 24.8 | 23.8 | 18.8 |
 
 **Watterson "poor" multipath** (`mpp`: 2 ms second-path delay, 1 Hz Doppler spread):
 
-| Mode | 20 dB | 10 dB | 6 dB |
-|---|---|---|---|
-| A | 25.1 (24/25) | 24.6 (24/25) | 24.0 (19/25) |
-| B | 26.2 | 25.7 | 24.8 (24/25) |
-| C | 26.8 | 26.2 (24/25) | 25.5 (22/25) |
+| Mode | 20 dB | 10 dB | 6 dB | 4 dB | 2 dB | 0 dB | −2 dB | −4 dB | −6 dB |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 26.0 | 25.6 | 25.0 | 24.5 | 23.9 | 23.2 | 22.2 | 20.6 (22/25) | 20.8 (6/25) |
+| B | 27.3 | 26.9 | 26.3 | 25.9 | 25.3 | 24.6 | 23.7 | 22.4 (21/25) | 19.9 (6/25) |
+| C | 27.9 | 27.5 | 27.0 | 26.6 | 26.1 | 25.4 | 24.6 | 23.6 (23/25) | 22.0 (8/25) |
 
-Reproduce with `python scripts/snr_sweep.py`.
+**Watterson "disturbed" multipath** (`mpd`: 4 ms second-path delay, 2 Hz Doppler spread):
 
-A bracketed fraction is how many of the 25 transmissions acquired sync at
-all; the PSNR beside it averages only those, so read the pair as "how
-often you get a picture, and how good it is when you do". Where no
-fraction is shown, all 25 decoded with **100% of frames**. Across the
-whole range where acquisition is reliable — 20 dB down to 3 dB — mode C
-gives up just 1.4 dB of PSNR for a 17 dB drop in channel SNR, and that
-gentle slope is the entire point of the design.
+| Mode | 20 dB | 10 dB | 6 dB | 4 dB | 2 dB | 0 dB | −2 dB | −4 dB | −6 dB |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 25.9 | 25.4 | 24.7 | 24.2 | 23.6 | 22.9 | 22.0 | 18.4 (19/25) | 20.1 (7/25) |
+| B | 27.3 | 26.8 | 26.2 | 25.8 | 25.1 | 24.4 | 23.5 | 22.4 (16/25) | 21.4 (6/25) |
+| C | 27.8 | 27.5 | 26.9 | 26.5 | 25.9 | 25.1 | 24.2 | 23.0 (18/25) | 22.5 (5/25) |
+
+Reproduce with `python scripts/snr_sweep.py --conditions awgn,mpp,mpd`.
+Each row stops where fewer than half the transmissions acquire. On
+AWGN at −10 dB none of the 25 do.
+
+A bracketed fraction is how many of the 25 transmissions produced a
+picture at all; the PSNR beside it averages only those, so read the
+pair as "how often you get a picture, and how good it is when you do".
+That is also why a row can tick *up* at its last column: only the
+luckiest channel draws are left in the average. Where no fraction is
+shown, all 25 decoded. From 20 dB down to 0 dB, mode C gives up
+1.9 dB of PSNR on AWGN for a 20 dB drop in channel SNR, and 2.5 to
+2.7 dB on the two fading channels. That gentle slope is the entire
+point of the design.
 
 ## Reading these against the on-air pictures
 
@@ -47,21 +65,23 @@ shallow slope the table shows, arrived at over real ionosphere.
 
 ## Where it actually breaks
 
-The limit is acquisition, not image quality. Down to 3 dB every
-transmission is detected; by 0 dB about a fifth are missed, and at −2 dB
-more than half — and a missed preamble means no image at all rather than
-a poor one. So the cliff hasn't been abolished, it has been moved off the
-picture and onto the sync problem, which is a much better place for it:
-the pictures that do arrive at −2 dB are still worth looking at.
+On fading channels the limit is acquisition, not image quality. Every
+transmission produces a picture down to −2 dB; at −4 dB about one in
+five are missed, and at −6 dB most are. A missed transmission means no
+image at all rather than a poor one. So the cliff hasn't been
+abolished, it has been moved off the picture and onto sync, which is a
+much better place for it: the pictures that do arrive at −4 dB are
+still worth looking at.
 
-Acquisition is probabilistic once fading is involved, because it depends
-on the preamble not landing in a deep fade. At 6 dB with a 43 Hz
-frequency offset, mode C sync succeeded on 20–22 of 25 random channel
-realizations across the three fading presets — an individual over can
-miss even when conditions are nominally fine. The beacon's mid-stream
-resync is the safety net here: it gets a second chance every ~10 s for
-the whole length of the transmission, rather than one chance at the
-start.
+On AWGN the blind path keeps acquiring well past that: all 25 at −8 dB.
+There the picture gives out first (13.5 to 18.8 dB), and at −10 dB
+nothing locks.
+
+Acquisition is probabilistic once fading is involved, because it
+depends on the preamble not landing in a deep fade. The beacon's
+mid-stream resync is the safety net: it gets a second chance every
+~10 s for the whole length of the transmission, rather than one chance
+at the start.
 
 ## The price of tuning in late
 
@@ -71,12 +91,12 @@ The three modes are nested and the latent groups go out in order, so
 
 | joined at | 0 s | 16 s | 32 s | 48 s | 64 s | 80 s |
 |---|---|---|---|---|---|---|
-| PSNR (dB) | 26.2 | 25.6 | 19.3 | 18.4 | 16.3 | 10.5 |
+| PSNR (dB) | 27.0 | 26.4 | 25.9 | 24.4 | 22.4 | 18.8 |
 
-Group 0 ends at 32 s and group 1 at 63 s. Losing *part* of group 0 is
-almost free (26.2 → 25.6 dB); losing *all* of it costs about 6 dB at a
-stroke, and everything after that is refinement without a base to refine.
-Join in the last third and you get a recognisable but poor picture.
+Group 0 ends at 32 s and group 1 at 63 s. The loss is gradual all the
+way: missing the whole of group 0 costs about 1 dB, and joining in the
+last sixth still leaves a recognisable picture. (Earlier codecs had a
+cliff at 32 s, 26.2 → 19.3 dB; the v5 codec does not.)
 
 Note what does *not* happen at any of those points: a missing region.
 The interleaver scatters each frame's latents across the whole picture,
@@ -85,20 +105,24 @@ across the top. That is the useful part of the guarantee — "complete"
 and "good" are separate claims, and only the first one is unconditional.
 Reproduce with `python scripts/late_join_sweep.py`.
 
-This is also why a slower mode is more robust in a way that isn't
-obvious: with more total frames on air, there are more chances for the
-beacon's ~10 s resync window to land somewhere clean enough to lock, even
-if the dedicated preamble was lost. Mode C's quality gain over mode B is
-minimal, but it gives a better chance of a picture getting through at all
-on a poor channel.
+A slower mode should also be more robust in a way that isn't obvious:
+with more total frames on air, there are more chances for the beacon's
+~10 s resync window to land somewhere clean enough to lock, even if the
+dedicated preamble was lost. At 25 transmissions per cell the tables
+above don't resolve that (mpd at −4 dB: 19, 16 and 18 of 25 for modes
+A, B and C). Mode C's quality gain over mode B is 0.4 to 0.8 dB
+at 0 dB and up.
 
 ## Other measured properties
 
-- **Envelope PAPR ≈ 4.5 dB** for a real transmission. This matters
+- **Envelope PAPR ≈ 3.4 dB** for a real transmission (3.37–3.50 over
+  eight mode C pictures). This matters
   because amateur transmitters are peak-power-limited: every dB of PAPR
   is a dB of average power you don't get to transmit. The network is
   explicitly trained to keep its latents' crest factor low.
-- **Frequency offset tolerance > ±50 Hz** — no need to zero-beat.
+- **Frequency offset tolerance ±600 Hz** on the preamble path — no
+  need to zero-beat. The blind path searches ±55 Hz by default and
+  ±625 Hz with the wide setting.
 - **Late lock costs nothing.** If you were already recording but the
   preamble was buried in noise or a fade, the beacon lets the decoder
   work out where it is partway through and then decode everything it

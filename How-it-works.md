@@ -61,7 +61,7 @@ across the top and no missing blocks, whatever you lost.
 | frame | 1 pilot + 5 data symbols (144 ms), 230 latents + 5 beacon chips |
 | sync | preamble + Golay(24,12) BPSK header, plus continuous beacon |
 | freq offset tolerance | > ±50 Hz |
-| envelope PAPR | ~4.5 dB |
+| envelope PAPR | ~3.4 dB |
 | image size | 640×480 (inputs ≥320×240 accepted, upscaled) |
 
 The carriers sit on integer multiples of the 50 Hz symbol rate so the
